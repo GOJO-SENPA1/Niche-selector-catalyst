@@ -30,6 +30,8 @@ If you do not pass `ADMIN_PASSWORD`, the server generates a random password on f
 
 ### Deploying to Netlify
 
+**Live deployment:** https://niche-selector-catalyst.netlify.app (site `niche-selector-catalyst`, built from `GOJO-SENPA1/Niche-selector-catalyst` branch `main` via Netlify Functions v2 + Blobs).
+
 Netlify cannot run the long-lived Node/SQLite server. This repo includes a Netlify Functions v2 port:
 
 - `public/` is served statically by Netlify (with CSP and security headers from `netlify.toml`).
