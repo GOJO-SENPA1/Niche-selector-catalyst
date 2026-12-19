@@ -28,7 +28,20 @@ If you do not pass `ADMIN_PASSWORD`, the server generates a random password on f
 | `TRUST_PROXY` | off | Set `1` only behind a trusted reverse proxy (uses `X-Forwarded-For` / `X-Forwarded-Proto`) |
 | `PUBLIC_ORIGIN` | off | Exact public origin, e.g. `https://niches.example.com` (no trailing slash/path). Pins the Origin allowlist when a platform proxy rewrites `Host` |
 
-### Deploying
+### Deploying to Netlify
+
+Netlify cannot run the long-lived Node/SQLite server. This repo includes a Netlify Functions v2 port:
+
+- `public/` is served statically by Netlify (with CSP and security headers from `netlify.toml`).
+- `netlify/functions/api.mjs` handles every `/api/*` route and stores teams, members, admin sessions and the admin password hash in **Netlify Blobs** (store `catalyst-niches`, strong consistency).
+- `netlify.toml` publishes `public/`, bundles the function, rewrites `/admin` to `/admin.html`, and sets the security headers.
+- Set the site environment variable `ADMIN_PASSWORD` (10+ chars) in Netlify. `SECURE_COOKIES` and `PUBLIC_ORIGIN` are optional; the function detects HTTPS and the request host automatically.
+
+Netlify builds from the connected Git branch with no build command. Node 22 is selected via `NODE_VERSION = "22"` in `netlify.toml`.
+
+Note: rate limits are per warm function instance, and Netlify Blobs replaces SQLite transactions. Team-name uniqueness uses a create-only (`onlyIfNew`) lock blob, so concurrent duplicate submissions are still rejected with 409.
+
+### Deploying (self-hosted SQLite server)
 
 - Mount a persistent volume and set `DB_PATH` inside it (e.g. `DB_PATH=/data/niches.db`), and set `HOST=0.0.0.0` so the platform proxy can reach the server.
 - Behind HTTPS (Railway, Fly, Render, Cloudflare Tunnel, VPS + Caddy): set `SECURE_COOKIES=1`, `TRUST_PROXY=1`, and `PUBLIC_ORIGIN=https://<your-public-domain>`.
